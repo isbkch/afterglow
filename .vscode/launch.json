@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:afterglow}",
+            "name": "Debug Afterglow",
+            "target": "Afterglow",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug Afterglow"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:afterglow}",
+            "name": "Release Afterglow",
+            "target": "Afterglow",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release Afterglow"
+        }
+    ]
+}

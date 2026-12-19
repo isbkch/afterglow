@@ -1,0 +1,30 @@
+name: Something is wrong
+description: A bug, a wrong number, or Screen Time data that Afterglow cannot read
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not attach your Screen Time files** (`knowledgeC.db` or anything from `~/Library/Biome`). They hold your private history. Check screenshots too."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac model
+      placeholder: macOS 27.2.1, MacBook Pro M5
+    validations:
+      required: true
+  - type: dropdown
+    id: data
+    attributes:
+      label: What does Afterglow show?
+      options:
+        - My own data
+        - The sample day
+        - A message that the layout is not supported
+        - It does not open or build
+    validations:
+      required: true

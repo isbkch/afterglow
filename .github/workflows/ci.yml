@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: No network code
+        run: |
+          if grep -rnE 'URLSession|NWConnection|import Network|CFNetwork|CFSocket' Sources; then
+            echo "Afterglow must not use the network"; exit 1
+          fi
+      - name: Core tests
+        run: swift test --filter AfterglowCoreTests
+      - name: Metal toolchain
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+      - name: Build the app
+        run: ./build.sh

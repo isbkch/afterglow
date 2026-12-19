@@ -4,6 +4,8 @@ import Foundation
 public struct DayTimeline: Sendable {
     public let interval: DateInterval
     public let sessions: [Session]
+    /// Not part of any total, stretch or switch.
+    public let leftOpen: [Session]
     public let stretches: [Stretch]
     public let apps: [AppUsage]
     public let total: TimeInterval
@@ -14,20 +16,9 @@ public struct DayTimeline: Sendable {
         let dayInterval = calendar.dateInterval(of: .day, for: day)!
         interval = dayInterval
 
-        var clipped: [Session] = []
-        clipped.reserveCapacity(history.sessions.count)
-        for session in history.sessions where session.end > session.start {
-            let start = max(session.start, dayInterval.start)
-            let end = min(session.end, dayInterval.end)
-            guard end > start else { continue }
-            clipped.append(Session(bundleID: session.bundleID, start: start, end: end))
-        }
-        clipped.sort { a, b in
-            if a.start != b.start { return a.start < b.start }
-            if a.end != b.end { return a.end < b.end }
-            return a.bundleID < b.bundleID
-        }
+        let clipped = DayTimeline.clip(history.sessions, to: dayInterval)
         sessions = clipped
+        leftOpen = DayTimeline.clip(history.leftOpen, to: dayInterval)
 
         // Consecutive sessions of one app join into a stretch while every detour
         // (end of one session of that app to the start of its next) stays under the limit.
@@ -88,6 +79,23 @@ public struct DayTimeline: Sendable {
         switches = count
     }
 
+    private static func clip(_ sessions: [Session], to day: DateInterval) -> [Session] {
+        var clipped: [Session] = []
+        for session in sessions where session.end > session.start {
+            let start = max(session.start, day.start)
+            let end = min(session.end, day.end)
+            guard end > start else { continue }
+            clipped.append(Session(bundleID: session.bundleID, start: start, end: end))
+        }
+        return clipped.sorted { a, b in
+            if a.start != b.start { return a.start < b.start }
+            if a.end != b.end { return a.end < b.end }
+            return a.bundleID < b.bundleID
+        }
+    }
+
+    public var leftOpenTotal: TimeInterval { leftOpen.reduce(0) { $0 + $1.seconds } }
+
     /// Minutes after local midnight, by elapsed time.
     public func minute(of date: Date) -> Double { date.timeIntervalSince(interval.start) / 60 }
     public func date(atMinute minute: Double) -> Date { interval.start.addingTimeInterval(minute * 60) }
@@ -111,6 +119,10 @@ public struct DayTimeline: Sendable {
             return candidate
         }
         return nil
+    }
+
+    public func leftOpenSession(at date: Date) -> Session? {
+        leftOpen.first { $0.start <= date && date < $0.end }
     }
 
     /// Usage inside a range, sessions clipped to it, most used first.

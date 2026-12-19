@@ -17,10 +17,13 @@ public struct Session: Hashable, Sendable {
 /// Everything read from Screen Time: sorted by start, never overlapping.
 public struct UsageHistory: Sendable {
     public var sessions: [Session]
+    /// Apps that stayed in front with nobody there. Shown faintly, never counted.
+    public var leftOpen: [Session]
     public var isSample: Bool
 
-    public init(sessions: [Session], isSample: Bool) {
+    public init(sessions: [Session], leftOpen: [Session] = [], isSample: Bool) {
         self.sessions = sessions
+        self.leftOpen = leftOpen
         self.isSample = isSample
     }
 }

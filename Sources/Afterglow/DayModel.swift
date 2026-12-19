@@ -20,6 +20,7 @@ struct DayBuild: Sendable {
 
 enum HoverInfo {
     case app(Session, Stretch)
+    case leftOpen(Session)
     case away
 }
 
@@ -60,6 +61,7 @@ final class DayModel {
     private var tickTask: Task<Void, Never>?
     private var retryTask: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
+    private let presence: PresenceWatcher?
     private var liveBundleID: String?
     private var liveSince: Date?
     private var liveSessions: [Session] = []
@@ -73,6 +75,7 @@ final class DayModel {
     init(calendar: Calendar = .current) {
         self.calendar = calendar
         self.snapshotMode = false
+        self.presence = PresenceWatcher()
         let current = Date()
         self.now = current
         let todayStart = calendar.startOfDay(for: current)
@@ -94,6 +97,7 @@ final class DayModel {
     init(snapshotAt current: Date, dayOffset: Int = 0, calendar: Calendar = .current, showAccessPanel: Bool = false) {
         self.calendar = calendar
         self.snapshotMode = true
+        self.presence = nil
         self.now = current
         let todayStart = calendar.startOfDay(for: current)
         self.today = todayStart
@@ -161,6 +165,11 @@ final class DayModel {
         return "\(count) \(count == 1 ? "switch" : "switches") between apps"
     }
 
+    var leftOpenSentence: String? {
+        guard timeline.leftOpenTotal >= 60 else { return nil }
+        return "\(Formatting.duration(timeline.leftOpenTotal)) left open, not counted"
+    }
+
     var accessibilitySummary: String {
         var parts: [String] = []
         if isSample { parts.append("Sample day.") }
@@ -176,6 +185,7 @@ final class DayModel {
             }
             parts.append(switchesSentence + ".")
         }
+        if let leftOpenSentence { parts.append(leftOpenSentence + ".") }
         return parts.joined(separator: " ")
     }
 
@@ -310,6 +320,7 @@ final class DayModel {
     func refresh() async {
         guard !snapshotMode else { return }
         now = max(now, Date())
+        presence?.look(now: now)
         let todayStart = calendar.startOfDay(for: now)
         if today != todayStart {
             let wasToday = selectedDay == today
@@ -440,6 +451,7 @@ final class DayModel {
             }
         }
         return UsageHistory(sessions: sessions, isSample: false)
+            .separatingLeftOpen(presence?.log ?? PresenceLog())
     }
 
     // MARK: Build
@@ -660,7 +672,9 @@ final class DayModel {
 
     func hoverInfo(at minute: Double) -> HoverInfo {
         let date = timeline.date(atMinute: minute)
-        guard let session = timeline.session(at: date) else { return .away }
+        guard let session = timeline.session(at: date) else {
+            return timeline.leftOpenSession(at: date).map(HoverInfo.leftOpen) ?? .away
+        }
         let stretch = timeline.stretches.first { $0.start <= date && date < $0.end }
             ?? Stretch(bundleID: session.bundleID, start: session.start, end: session.end)
         return .app(session, stretch)

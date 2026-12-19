@@ -23,6 +23,12 @@ macOS has no public API for reading Screen Time: the DeviceActivity reporting ty
 
 Sessions are split at local midnight. For each day the store with more time wins; the two are never added together. Both stores need Full Disk Access, and macOS keeps about four weeks of history.
 
+## Time with nobody there
+
+The stores hold which app was in front, not whether anyone was looking. `PresenceLog` records what Afterglow sees once a minute: when it was watching, and when there was no input for 5 minutes. `separatingLeftOpen` then moves time out of `sessions` and into `leftOpen`, so every total, stretch, switch and break follows without knowing about it.
+
+Watched time is trusted: four hours in one app with input is four hours. The 3-hour rule applies only to unwatched time, and a run is judged across midnight.
+
 ## No silent failure
 
 Access denied, no usage yet, and an unknown layout each have their own message. Sample data is always labeled "Sample day".

@@ -39,6 +39,10 @@ public struct SceneData: Sendable {
     public static let empty = SceneData(values: Array(repeating: .zero, count: Slots.count * Slots.bins))
     public init(values: [SIMD2<Float>]) { self.values = values }
 
+    /// An app left open is a low, faint glow: there, but plainly not a stretch.
+    static let leftOpenPresence = 0.28
+    static let leftOpenHeight = 0.10
+
     public init(day: DayTimeline, slots: SlotMap) {
         let bins = Slots.bins
 
@@ -93,6 +97,17 @@ public struct SceneData: Sendable {
                         maxOverlap[bin] = overlap
                         rawHeight[bin] = SceneData.depth(minutes: min(endMinute, Double(bin + 1)) - began)
                     }
+                }
+            }
+            for session in day.leftOpen where slots.slot(for: session.bundleID) == slot {
+                let startMinute = max(0, day.minute(of: session.start))
+                let endMinute = min(Double(bins), day.minute(of: session.end))
+                guard endMinute > startMinute else { continue }
+                for bin in Int(startMinute)..<min(bins, Int(endMinute.rounded(.up))) {
+                    let overlap = min(endMinute, Double(bin + 1)) - max(startMinute, Double(bin))
+                    guard overlap > 0 else { continue }
+                    rawPresence[bin] += overlap * SceneData.leftOpenPresence
+                    if maxOverlap[bin] == 0 { rawHeight[bin] = SceneData.leftOpenHeight }
                 }
             }
             for bin in 0..<bins {

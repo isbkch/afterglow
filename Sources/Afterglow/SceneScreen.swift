@@ -110,6 +110,13 @@ private struct HeaderView: View {
                 .font(.system(size: 13))
                 .foregroundStyle(SceneStyle.secondary)
                 .sceneTextShadow()
+            if let leftOpen = model.leftOpenSentence {
+                Text(leftOpen)
+                    .font(.system(size: 13))
+                    .monospacedDigit()
+                    .foregroundStyle(SceneStyle.secondary)
+                    .sceneTextShadow()
+            }
         }
         .frame(maxWidth: 500, alignment: .leading)
     }
@@ -149,31 +156,37 @@ struct HoverTooltip: View {
     private func content(for info: HoverInfo) -> some View {
         switch info {
         case .app(let session, let stretch):
-            HStack(alignment: .top, spacing: 10) {
-                Image(nsImage: AppIdentity.shared.icon(for: session.bundleID))
-                    .resizable()
-                    .frame(width: 28, height: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(AppIdentity.shared.name(for: session.bundleID))
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(SceneStyle.primary)
-                    Text("\(Formatting.time(session.start, calendar: model.calendar)) to \(Formatting.time(session.end, calendar: model.calendar))")
-                        .font(.system(size: 12))
-                        .monospacedDigit()
-                        .foregroundStyle(SceneStyle.secondary)
-                    Text("\(Formatting.duration(stretch.seconds)) stretch")
-                        .font(.system(size: 12))
-                        .monospacedDigit()
-                        .foregroundStyle(SceneStyle.secondary)
-                }
-            }
-            .sceneTextShadow()
+            moment(session, note: "\(Formatting.duration(stretch.seconds)) stretch")
+        case .leftOpen(let session):
+            moment(session, note: "Left open, not counted")
         case .away:
             Text("Away from the screen")
                 .font(.system(size: 13))
                 .foregroundStyle(SceneStyle.primary)
                 .sceneTextShadow()
         }
+    }
+
+    private func moment(_ session: Session, note: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(nsImage: AppIdentity.shared.icon(for: session.bundleID))
+                .resizable()
+                .frame(width: 28, height: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(AppIdentity.shared.name(for: session.bundleID))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(SceneStyle.primary)
+                Text("\(Formatting.time(session.start, calendar: model.calendar)) to \(Formatting.time(session.end, calendar: model.calendar))")
+                    .font(.system(size: 12))
+                    .monospacedDigit()
+                    .foregroundStyle(SceneStyle.secondary)
+                Text(note)
+                    .font(.system(size: 12))
+                    .monospacedDigit()
+                    .foregroundStyle(SceneStyle.secondary)
+            }
+        }
+        .sceneTextShadow()
     }
 
     private func position(pointer: CGPoint) -> CGPoint {
